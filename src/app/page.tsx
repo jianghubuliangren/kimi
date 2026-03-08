@@ -8,6 +8,7 @@ import { colorPresets } from '@/lib/constants';
 import { colorToParam } from '@/lib/utils';
 import { Download, RefreshCw, Plus, Trash2, Palette, Sparkles, Layers, Code, Zap } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { ColorWheel } from '@/components/ColorWheel';
 
 export default function GradientGenerator() {
   const {
@@ -26,6 +27,7 @@ export default function GradientGenerator() {
   const [newColor, setNewColor] = useState('');
   const [apiLinkCopied, setApiLinkCopied] = useState(false);
   const [mounted, setMounted] = useState(false);
+  const [activeTab, setActiveTab] = useState<'wheel' | 'list'>('wheel');
 
   useEffect(() => {
     setMounted(true);
@@ -54,6 +56,15 @@ export default function GradientGenerator() {
 
   const applyPreset = (preset: typeof colorPresets[0]) => {
     setColors(preset.colors);
+  };
+
+  const handleWheelColorsChange = (newColors: string[]) => {
+    // 保留原有的其他颜色，只更新前两个
+    const updatedColors = [...newColors];
+    for (let i = newColors.length; i < colors.length; i++) {
+      updatedColors.push(colors[i]);
+    }
+    setColors(updatedColors.slice(0, 8));
   };
 
   const generateApiLink = () => {
@@ -209,74 +220,170 @@ export default function GradientGenerator() {
               </div>
             </div>
 
-            {/* Colors */}
+            {/* Colors Section with Tabs */}
             <div className="space-y-4">
               <div className="flex items-center justify-between pb-2 border-b border-border">
                 <div className="flex items-center gap-2">
                   <Palette className="w-5 h-5 text-primary" />
                   <h2 className="font-display font-semibold text-lg">Colors</h2>
                 </div>
-                <span className="text-xs font-mono bg-muted px-2 py-1 rounded-md text-muted-foreground">
-                  {colors.length}/8
-                </span>
-              </div>
-              
-              <div className="space-y-3 max-h-[300px] overflow-y-auto pr-2 custom-scrollbar">
-                {colors.map((color, index) => (
-                  <div key={index} className="flex items-center gap-3 group">
-                    <div className="relative flex-shrink-0">
-                       <Input
-                        type="color"
-                        value={color}
-                        onChange={(e) => handleColorChange(index, e.target.value)}
-                        className="w-12 h-12 p-1 rounded-xl cursor-pointer border-2 hover:border-primary transition-colors"
-                      />
-                    </div>
-                    <Input
-                      type="text"
-                      value={color.toUpperCase()}
-                      onChange={(e) => handleColorChange(index, e.target.value)}
-                      className="font-mono text-sm tracking-wider uppercase"
-                    />
-                    <Button
-                      variant="ghost"
-                      size="icon"
-                      onClick={() => removeColor(index)}
-                      disabled={colors.length <= 1}
-                      className="text-muted-foreground hover:text-destructive hover:bg-destructive/10"
-                    >
-                      <Trash2 className="w-4 h-4" />
-                    </Button>
-                  </div>
-                ))}
-              </div>
-
-               {colors.length < 8 && (
-                <div className="flex items-center gap-3 pt-2">
-                   <div className="relative flex-shrink-0">
-                      <Input
-                        type="color"
-                        value={newColor || '#000000'}
-                        onChange={(e) => setNewColor(e.target.value)}
-                         className="w-12 h-12 p-1 rounded-xl cursor-pointer border-2 border-dashed border-muted-foreground/30 hover:border-primary transition-colors"
-                      />
-                   </div>
-                   <Input
-                      type="text"
-                      placeholder="#000000"
-                      value={newColor.toUpperCase()}
-                      onChange={(e) => setNewColor(e.target.value)}
-                      className="font-mono text-sm tracking-wider uppercase"
-                    />
-                   <Button 
-                    onClick={addColor}
-                    disabled={!newColor}
-                    className="bg-secondary text-secondary-foreground hover:bg-secondary/80"
+                <div className="flex gap-1">
+                  <Button
+                    variant={activeTab === 'wheel' ? 'default' : 'ghost'}
+                    size="sm"
+                    onClick={() => setActiveTab('wheel')}
+                    className="h-8 px-3"
                   >
-                    <Plus className="w-4 h-4" />
+                    <Sparkles className="w-4 h-4 mr-1" />
+                    色轮
+                  </Button>
+                  <Button
+                    variant={activeTab === 'list' ? 'default' : 'ghost'}
+                    size="sm"
+                    onClick={() => setActiveTab('list')}
+                    className="h-8 px-3"
+                  >
+                    <Palette className="w-4 h-4 mr-1" />
+                    列表
                   </Button>
                 </div>
-               )}
+              </div>
+              
+              {/* Color Wheel Tab */}
+              {activeTab === 'wheel' && (
+                <div className="bg-muted/30 rounded-xl p-4 border border-border">
+                  <ColorWheel 
+                    colors={colors.slice(0, 2)} 
+                    onColorsChange={handleWheelColorsChange}
+                  />
+                  
+                  {/* Additional Colors */}
+                  {colors.length > 2 && (
+                    <div className="mt-4 pt-4 border-t border-border">
+                      <div className="text-sm font-medium text-muted-foreground mb-2">额外颜色</div>
+                      <div className="space-y-2">
+                        {colors.slice(2).map((color, index) => (
+                          <div key={index + 2} className="flex items-center gap-3">
+                            <Input
+                              type="color"
+                              value={color}
+                              onChange={(e) => handleColorChange(index + 2, e.target.value)}
+                              className="w-10 h-10 p-1 rounded-lg cursor-pointer"
+                            />
+                            <Input
+                              type="text"
+                              value={color.toUpperCase()}
+                              onChange={(e) => handleColorChange(index + 2, e.target.value)}
+                              className="flex-1 font-mono text-sm"
+                            />
+                            <Button
+                              variant="ghost"
+                              size="icon"
+                              onClick={() => removeColor(index + 2)}
+                              className="text-muted-foreground hover:text-destructive"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </Button>
+                          </div>
+                        ))}
+                      </div>
+                    </div>
+                  )}
+                  
+                  {/* Add Color Button */}
+                  {colors.length < 8 && (
+                    <div className="mt-4 pt-4 border-t border-border">
+                      <div className="flex items-center gap-3">
+                        <Input
+                          type="color"
+                          value={newColor || '#000000'}
+                          onChange={(e) => setNewColor(e.target.value)}
+                          className="w-10 h-10 p-1 rounded-lg cursor-pointer"
+                        />
+                        <Input
+                          type="text"
+                          placeholder="#000000"
+                          value={newColor.toUpperCase()}
+                          onChange={(e) => setNewColor(e.target.value)}
+                          className="flex-1 font-mono text-sm"
+                        />
+                        <Button 
+                          onClick={addColor}
+                          disabled={!newColor}
+                          size="icon"
+                        >
+                          <Plus className="w-4 h-4" />
+                        </Button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+              
+              {/* List Tab */}
+              {activeTab === 'list' && (
+                <div className="space-y-3 max-h-[400px] overflow-y-auto pr-2 custom-scrollbar">
+                  {colors.map((color, index) => (
+                    <div key={index} className="flex items-center gap-3 group">
+                      <div className="relative flex-shrink-0">
+                         <Input
+                          type="color"
+                          value={color}
+                          onChange={(e) => handleColorChange(index, e.target.value)}
+                          className="w-12 h-12 p-1 rounded-xl cursor-pointer border-2 hover:border-primary transition-colors"
+                        />
+                      </div>
+                      <Input
+                        type="text"
+                        value={color.toUpperCase()}
+                        onChange={(e) => handleColorChange(index, e.target.value)}
+                        className="font-mono text-sm tracking-wider uppercase"
+                      />
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        onClick={() => removeColor(index)}
+                        disabled={colors.length <= 1}
+                        className="text-muted-foreground hover:text-destructive hover:bg-destructive/10"
+                      >
+                        <Trash2 className="w-4 h-4" />
+                      </Button>
+                    </div>
+                  ))}
+                  
+                  {colors.length < 8 && (
+                    <div className="flex items-center gap-3 pt-2">
+                       <div className="relative flex-shrink-0">
+                          <Input
+                            type="color"
+                            value={newColor || '#000000'}
+                            onChange={(e) => setNewColor(e.target.value)}
+                             className="w-12 h-12 p-1 rounded-xl cursor-pointer border-2 border-dashed border-muted-foreground/30 hover:border-primary transition-colors"
+                          />
+                       </div>
+                       <Input
+                          type="text"
+                          placeholder="#000000"
+                          value={newColor.toUpperCase()}
+                          onChange={(e) => setNewColor(e.target.value)}
+                          className="font-mono text-sm tracking-wider uppercase"
+                        />
+                       <Button 
+                        onClick={addColor}
+                        disabled={!newColor}
+                        className="bg-secondary text-secondary-foreground hover:bg-secondary/80"
+                      >
+                        <Plus className="w-4 h-4" />
+                      </Button>
+                    </div>
+                   )}
+                </div>
+              )}
+              
+              <div className="flex items-center justify-between text-xs text-muted-foreground">
+                <span>当前颜色数</span>
+                <span className="font-mono bg-muted px-2 py-1 rounded">{colors.length}/8</span>
+              </div>
             </div>
 
             {/* Presets */}
